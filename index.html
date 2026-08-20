@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cutlist — Stock Nesting</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F2421">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cutlist">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDEAE0;
+    --paper-2:#E3DFD2;
+    --ink:#1F2421;
+    --ink-soft:#565F58;
+    --steel:#2E4A63;
+    --steel-2:#4A6B87;
+    --rust:#B23A1E;
+    --brass:#B98A1F;
+    --line:#c9c4b4;
+    --waste:#9B9A93;
+    --ok:#3B6B4A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Mono', monospace;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.label-font{ font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.04em; }
+  .wrap{ max-width:900px; margin:0 auto; padding:28px 20px 80px; }
+
+  .masthead{ border-bottom:3px solid var(--ink); padding-bottom:14px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:flex-end; }
+  .masthead .eyebrow{ font-family:'Oswald',sans-serif; font-size:11px; letter-spacing:0.18em; color:var(--rust); font-weight:600; }
+  .masthead h1{ margin:2px 0 0; font-size:34px; font-weight:700; letter-spacing:0.01em; }
+  .masthead .meta{ text-align:right; font-size:11px; color:var(--ink-soft); line-height:1.5; }
+
+  .card{ background:var(--paper-2); border:1px solid var(--line); border-radius:2px; padding:20px; margin-bottom:20px; position:relative; }
+  .card::before{ content: attr(data-step); position:absolute; top:-11px; left:16px; background:var(--ink); color:var(--paper); font-family:'Oswald',sans-serif; font-size:11px; font-weight:600; letter-spacing:0.1em; padding:2px 10px; }
+  .card h2{ font-size:16px; margin:6px 0 14px; font-weight:600; }
+
+  .row{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+  .field{ display:flex; flex-direction:column; gap:4px; flex:1; min-width:140px; }
+  .field label{ font-family:'Oswald',sans-serif; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-soft); }
+  input[type=text], input[type=number]{
+    background:var(--paper); border:1px solid var(--ink); border-radius:1px; padding:8px 9px;
+    font-family:'IBM Plex Mono',monospace; font-size:14px; color:var(--ink);
+  }
+  input:focus{ outline:2px solid var(--steel); outline-offset:1px; }
+  .hint{ font-size:10.5px; color:var(--ink-soft); margin-top:2px; }
+  .hint.learned{ color:var(--ok); }
+
+  button{ font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.06em; font-weight:600; font-size:12.5px;
+    border:1px solid var(--ink); background:var(--ink); color:var(--paper); padding:10px 18px; border-radius:1px; cursor:pointer; }
+  button:hover{ background:#33403a; }
+  button.secondary{ background:transparent; color:var(--ink); }
+  button.secondary:hover{ background:var(--paper); }
+  button:disabled{ opacity:0.4; cursor:default; }
+  button.small{ padding:5px 10px; font-size:11px; }
+
+  .dropzone{ border:2px dashed var(--ink-soft); border-radius:3px; padding:26px 16px; text-align:center; cursor:text; background:var(--paper); transition:border-color .15s, background .15s; }
+  .dropzone:focus{ outline:none; border-color:var(--steel); background:#f2f0e6; }
+  .dropzone.dragover{ border-color:var(--rust); background:#f2ece6; }
+  .dropzone .big{ font-family:'Oswald',sans-serif; font-size:14px; letter-spacing:0.04em; color:var(--ink); }
+  .dropzone .small{ font-size:11px; color:var(--ink-soft); margin-top:4px; }
+  .paste-target{ min-height:70px; border:1px solid var(--ink-soft); border-radius:2px; background:var(--paper); padding:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink); outline:none; }
+  .paste-target:focus{ border-color:var(--steel); box-shadow:0 0 0 2px rgba(46,74,99,0.15); }
+  .paste-target:empty::before{ content: attr(data-placeholder); color:var(--ink-soft); }
+  .paste-target img{ max-width:100%; max-height:180px; display:block; }
+  .preview-wrap{ display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+  .preview-wrap img{ max-width:220px; max-height:220px; border:1px solid var(--ink); border-radius:2px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ text-align:left; font-family:'Oswald',sans-serif; font-size:10.5px; letter-spacing:0.07em; text-transform:uppercase; color:var(--ink-soft); border-bottom:2px solid var(--ink); padding:6px 8px; }
+  td{ padding:6px 8px; border-bottom:1px solid var(--line); }
+  td input{ width:100%; padding:4px 6px; font-size:13px; }
+  tr.new-row td{ border-bottom:none; }
+
+  .status{ font-size:12px; padding:9px 12px; border-radius:2px; margin-top:10px; display:none; }
+  .status.error{ display:block; background:#f3ded9; border:1px solid var(--rust); color:#7a2814; }
+  .status.info{ display:block; background:#dfe6ea; border:1px solid var(--steel); color:var(--steel); }
+  .status.ok{ display:block; background:#e0ece3; border:1px solid var(--ok); color:var(--ok); }
+
+  .summary-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--ink); border:1px solid var(--ink); margin-bottom:22px; }
+  .summary-cell{ background:var(--paper-2); padding:14px 12px; }
+  .summary-cell .num{ font-family:'Oswald',sans-serif; font-size:26px; font-weight:700; line-height:1; }
+  .summary-cell .cap{ font-size:10px; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-soft); margin-top:5px; }
+
+  .layout-block{ margin-bottom:26px; page-break-inside:avoid; }
+  .layout-head{ display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--ink); margin-bottom:8px; padding-bottom:4px; }
+  .layout-head h3{ font-size:14px; margin:0; }
+  .layout-head .count{ font-family:'Oswald',sans-serif; font-size:12px; color:var(--rust); font-weight:600; }
+  .layout-svg-wrap{ overflow-x:auto; }
+  .cutlist-table{ margin-top:10px; }
+
+  .report-actions{ display:flex; justify-content:flex-end; gap:10px; margin-bottom:14px; }
+  .pull-list{ border:1px solid var(--ink); background:var(--paper-2); padding:16px 18px; margin-bottom:24px; }
+  .pull-list h2{ font-size:15px; margin:0 0 8px; }
+  .pull-list .line{ display:flex; justify-content:space-between; font-size:14px; padding:4px 0; border-bottom:1px dotted var(--line); }
+  .pull-list .line:last-child{ border-bottom:none; }
+  .pull-list .line .v{ font-weight:600; }
+
+  @media print{
+    body{ background:#fff; }
+    .no-print{ display:none !important; }
+    .wrap{ max-width:100%; padding:0 6mm; }
+    .card{ background:#fff; border:none; padding:0; }
+    .card::before{ display:none; }
+    .layout-block{ break-inside:avoid; }
+    .summary-cell{ background:#fff; }
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <div class="eyebrow">Stock Nesting · Kerf-Aware</div>
+      <h1>Cutlist</h1>
+    </div>
+    <div class="meta" id="mastMeta"></div>
+  </div>
+
+  <!-- STEP 1: INPUT -->
+  <div class="card no-print" data-step="01 — Read the list">
+    <h2>Capture handwritten cut list</h2>
+    <div class="row">
+      <div class="field">
+        <label for="partNumber">Extrusion / part number</label>
+        <input type="text" id="partNumber" placeholder="e.g. Octanorm 612" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="stockLength">Stock length (mm)</label>
+        <input type="number" id="stockLength" placeholder="e.g. 6000" min="1">
+        <div class="hint" id="stockHint">&nbsp;</div>
+      </div>
+      <div class="field">
+        <label for="kerf">Saw kerf (mm)</label>
+        <input type="number" id="kerf" value="5" min="0" step="0.5">
+      </div>
+    </div>
+
+    <div id="dropzone" class="dropzone">
+      <div class="small" style="margin-bottom:8px;">Tap the box below, then long-press it and choose <b>Paste</b> — or use the buttons</div>
+      <div id="pasteTarget" class="paste-target" contenteditable="true" data-placeholder="Tap here, then paste"></div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none">
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+      <div class="row" style="justify-content:center; margin-top:12px;">
+        <button type="button" class="secondary small" id="chooseFileBtn">Choose photo</button>
+        <button type="button" class="secondary small" id="cameraBtn">Take photo</button>
+      </div>
+    </div>
+
+    <div id="previewArea" style="margin-top:14px;"></div>
+    <div id="readStatus" class="status"></div>
+
+    <div class="row" style="margin-top:14px;">
+      <button id="readBtn" disabled>Read list with AI</button>
+      <button class="secondary" id="manualBtn">Skip — enter rows manually</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: VERIFY -->
+  <div class="card no-print" id="verifyCard" data-step="02 — Verify" style="display:none;">
+    <h2>Verify the readout</h2>
+    <table id="rowsTable">
+      <thead><tr><th style="width:45%">Length (mm)</th><th style="width:35%">Qty</th><th></th></tr></thead>
+      <tbody id="rowsBody"></tbody>
+    </table>
+    <div class="row" style="margin-top:12px;">
+      <button class="secondary small" id="addRowBtn">+ Add row</button>
+    </div>
+    <div class="row" style="margin-top:16px;">
+      <button id="optimizeBtn">Optimize cuts →</button>
+    </div>
+    <div id="optStatus" class="status"></div>
+  </div>
+
+  <!-- STEP 3: REPORT -->
+  <div id="reportArea"></div>
+
+</div>
+
+<script>
+(function(){
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const previewArea = document.getElementById('previewArea');
+  const readBtn = document.getElementById('readBtn');
+  const manualBtn = document.getElementById('manualBtn');
+  const readStatus = document.getElementById('readStatus');
+  const verifyCard = document.getElementById('verifyCard');
+  const rowsBody = document.getElementById('rowsBody');
+  const addRowBtn = document.getElementById('addRowBtn');
+  const optimizeBtn = document.getElementById('optimizeBtn');
+  const optStatus = document.getElementById('optStatus');
+  const reportArea = document.getElementById('reportArea');
+  const partNumberEl = document.getElementById('partNumber');
+  const stockLengthEl = document.getElementById('stockLength');
+  const stockHint = document.getElementById('stockHint');
+  const kerfEl = document.getElementById('kerf');
+
+  let pendingImage = null; // {base64, mediaType}
+
+  document.getElementById('mastMeta').textContent = new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+
+  // ---------- Storage: remember stock length per part number ----------
+  function sanitizeKey(s){
+    return 'stocklen-' + (s||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,150);
+  }
+  async function lookupStockLength(partNumber){
+    if(!partNumber || !partNumber.trim()) { stockHint.textContent = '\u00A0'; stockHint.className='hint'; return; }
+    try{
+      const res = await window.storage.get(sanitizeKey(partNumber), false);
+      if(res && res.value){
+        const val = JSON.parse(res.value);
+        if(val && val.length){
+          stockLengthEl.value = val.length;
+          stockHint.textContent = 'Learned from last use for "'+partNumber.trim()+'" — override if needed';
+          stockHint.className = 'hint learned';
+          return;
+        }
+      }
+    }catch(e){ /* no stored value yet */ }
+    stockHint.textContent = 'No saved stock length yet for this part number';
+    stockHint.className = 'hint';
+  }
+  partNumberEl.addEventListener('change', ()=>lookupStockLength(partNumberEl.value));
+  partNumberEl.addEventListener('blur', ()=>lookupStockLength(partNumberEl.value));
+
+  async function rememberStockLength(partNumber, length){
+    if(!partNumber || !partNumber.trim()) return;
+    try{
+      await window.storage.set(sanitizeKey(partNumber), JSON.stringify({length: length, savedAt: Date.now()}), false);
+    }catch(e){ /* Remembering the stock length for next time is a convenience feature only — safe to ignore if it fails */ }
+  }
+
+  // ---------- Image capture ----------
+  function showPreview(base64, mediaType){
+    pendingImage = {base64, mediaType};
+    previewArea.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'preview-wrap';
+    const img = document.createElement('img');
+    img.src = 'data:'+mediaType+';base64,'+base64;
+    wrap.appendChild(img);
+    previewArea.appendChild(wrap);
+    readBtn.disabled = false;
+    readStatus.className = 'status';
+    readStatus.textContent = '';
+  }
+
+  function fileToBase64(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = ()=> resolve(reader.result.split(',')[1]);
+      reader.onerror = ()=> reject(new Error('Could not read file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFile(file){
+    if(!file || !file.type.startsWith('image/')) return;
+    try{
+      const b64 = await fileToBase64(file);
+      showPreview(b64, file.type);
+    }catch(e){
+      readStatus.className = 'status error';
+      readStatus.textContent = 'Could not load that image: ' + e.message;
+    }
+  }
+
+  const pasteTarget = document.getElementById('pasteTarget');
+  pasteTarget.addEventListener('paste', (e)=>{
+    const items = e.clipboardData && e.clipboardData.items;
+    let handled = false;
+    if(items){
+      for(const item of items){
+        if(item.type.indexOf('image') !== -1){
+          const file = item.getAsFile();
+          handleFile(file);
+          handled = true;
+          break;
+        }
+      }
+    }
+    e.preventDefault();
+    // Always clear so no stray text/markup accumulates in the editable box
+    setTimeout(()=>{ pasteTarget.innerHTML = ''; }, 0);
+    if(!handled){
+      readStatus.className = 'status error';
+      readStatus.textContent = 'No image found in what was pasted — copy the image itself (not text) and try again, or use "Choose photo".';
+    }
+  });
+  dropzone.addEventListener('dragover', (e)=>{ e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', ()=> dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (e)=>{
+    e.preventDefault(); dropzone.classList.remove('dragover');
+    if(e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', ()=>{ if(fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+  const cameraInput = document.getElementById('cameraInput');
+  cameraInput.addEventListener('change', ()=>{ if(cameraInput.files[0]) handleFile(cameraInput.files[0]); });
+
+  document.getElementById('chooseFileBtn').addEventListener('click', (e)=>{ e.stopPropagation(); fileInput.click(); });
+  document.getElementById('cameraBtn').addEventListener('click', (e)=>{ e.stopPropagation(); cameraInput.click(); });
+
+  // ---------- AI readout ----------
+  readBtn.addEventListener('click', async ()=>{
+    if(!pendingImage) return;
+    readBtn.disabled = true;
+    readStatus.className = 'status info';
+    readStatus.textContent = 'Reading list…';
+    try{
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: [
+              { type:'image', source: { type:'base64', media_type: pendingImage.mediaType, data: pendingImage.base64 } },
+              { type:'text', text: 'This is a photo of a handwritten shop list. Each row has a length in millimeters on one side and a quantity on the other, usually separated by a vertical line. Read every row. Respond with ONLY a raw JSON array, no markdown fences, no explanation, in this exact shape: [{"length":2418,"qty":6}, ...]. Use your best judgment for ambiguous digits based on typical handwriting shapes and repeated values elsewhere in the list.' }
+            ]
+          }]
+        })
+      });
+      const data = await response.json();
+      const textBlock = (data.content||[]).find(c=>c.type==='text');
+      if(!textBlock) throw new Error('No response from model');
+      let clean = textBlock.text.trim().replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+      const parsed = JSON.parse(clean);
+      if(!Array.isArray(parsed) || parsed.length===0) throw new Error('Could not find any rows in the image');
+      populateRows(parsed);
+      readStatus.className = 'status ok';
+      readStatus.textContent = 'Read ' + parsed.length + ' row(s). Check each value below before optimizing.';
+    }catch(e){
+      readStatus.className = 'status error';
+      readStatus.textContent = 'Could not read the image (' + e.message + '). Try a clearer photo, or enter rows manually.';
+    }finally{
+      readBtn.disabled = false;
+    }
+  });
+
+  manualBtn.addEventListener('click', ()=> populateRows([{length:'', qty:''}]));
+
+  // ---------- Verify table ----------
+  function makeRow(length, qty){
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><input type="number" class="len-input" value="'+(length!==undefined && length!==''? length:'')+'" min="0"></td>'+
+      '<td><input type="number" class="qty-input" value="'+(qty!==undefined && qty!==''? qty:'')+'" min="1"></td>'+
+      '<td><button class="secondary small del-row">✕</button></td>';
+    tr.querySelector('.del-row').addEventListener('click', ()=> tr.remove());
+    return tr;
+  }
+  function populateRows(rows){
+    rowsBody.innerHTML = '';
+    rows.forEach(r=> rowsBody.appendChild(makeRow(r.length, r.qty)));
+    verifyCard.style.display = 'block';
+    reportArea.innerHTML = '';
+    verifyCard.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  addRowBtn.addEventListener('click', ()=> rowsBody.appendChild(makeRow('','')));
+
+  // ---------- Optimization ----------
+  function readVerifiedRows(){
+    const rows = [];
+    rowsBody.querySelectorAll('tr').forEach(tr=>{
+      const len = parseFloat(tr.querySelector('.len-input').value);
+      const qty = parseInt(tr.querySelector('.qty-input').value, 10);
+      if(!isNaN(len) && len>0 && !isNaN(qty) && qty>0) rows.push({length:len, qty:qty});
+    });
+    return rows;
+  }
+
+  // Best-fit-decreasing bin packing with kerf between pieces
+  function optimizeCutting(pieces, stockLen, kerf){
+    let expanded = [];
+    pieces.forEach(p=>{ for(let i=0;i<p.qty;i++) expanded.push(p.length); });
+    expanded.sort((a,b)=> b-a);
+    const oversize = expanded.filter(l=> l > stockLen);
+    if(oversize.length) throw new Error('Piece length ' + oversize[0] + 'mm exceeds the stock length');
+
+    const bins = [];
+    for(const len of expanded){
+      let bestIdx = -1, bestLeftover = Infinity;
+      for(let i=0;i<bins.length;i++){
+        const b = bins[i];
+        const addKerf = b.pieces.length>0 ? kerf : 0;
+        const needed = len + addKerf;
+        const leftover = stockLen - b.used - needed;
+        if(leftover >= 0 && leftover < bestLeftover){ bestLeftover = leftover; bestIdx = i; }
+      }
+      if(bestIdx === -1){
+        bins.push({pieces:[len], used: len});
+      }else{
+        const b = bins[bestIdx];
+        const addKerf = b.pieces.length>0 ? kerf : 0;
+        b.pieces.push(len);
+        b.used += len + addKerf;
+      }
+    }
+    return bins;
+  }
+
+  function groupLayouts(bins){
+    const map = new Map();
+    bins.forEach(b=>{
+      const sig = b.pieces.slice().sort((a,c)=>c-a).join(',');
+      if(!map.has(sig)) map.set(sig, {pieces: b.pieces.slice().sort((a,c)=>c-a), count:0});
+      map.get(sig).count++;
+    });
+    return Array.from(map.values()).sort((a,b)=> b.count - a.count || b.pieces[0]-a.pieces[0]);
+  }
+
+  const PALETTE = ['#2E4A63','#B98A1F','#6B4A7A','#3B6B4A','#7A4A3B','#4A6B87'];
+  function colorForLength(len, colorMap){
+    if(!colorMap.has(len)) colorMap.set(len, PALETTE[colorMap.size % PALETTE.length]);
+    return colorMap.get(len);
+  }
+
+  function renderDiagramSVG(pieces, stockLen, kerf, colorMap){
+    const W = 800, H = 90, padTop = 22, barH = 40;
+    const scale = (W-4) / stockLen;
+    let x = 2;
+    let parts = '';
+    pieces.forEach(len=>{
+      const w = len*scale;
+      const c = colorForLength(len, colorMap);
+      parts += '<rect x="'+x+'" y="'+padTop+'" width="'+w+'" height="'+barH+'" fill="'+c+'" stroke="#1F2421" stroke-width="1"/>';
+      parts += '<text x="'+(x+w/2)+'" y="'+(padTop+barH/2+4)+'" font-family="IBM Plex Mono" font-size="11" fill="#EDEAE0" text-anchor="middle">'+len+'</text>';
+      x += w;
+      const kw = kerf*scale;
+      if(kw>0.5){ parts += '<rect x="'+x+'" y="'+padTop+'" width="'+Math.max(kw,1.2)+'" height="'+barH+'" fill="#B23A1E"/>'; }
+      x += kw;
+    });
+    const used = pieces.reduce((s,l)=>s+l,0) + kerf*Math.max(pieces.length-1,0);
+    const waste = stockLen - used;
+    if(waste > 0.5){
+      const ww = waste*scale;
+      parts += '<rect x="'+x+'" y="'+padTop+'" width="'+ww+'" height="'+barH+'" fill="url(#hatch)" stroke="#1F2421" stroke-width="1"/>';
+      if(ww>34){ parts += '<text x="'+(x+ww/2)+'" y="'+(padTop+barH/2+4)+'" font-family="IBM Plex Mono" font-size="10" fill="#565F58" text-anchor="middle">'+Math.round(waste)+'</text>'; }
+    }
+    return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:'+W+'px;">'+
+      '<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">'+
+      '<rect width="6" height="6" fill="#dedad0"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9B9A93" stroke-width="2"/></pattern></defs>'+
+      '<line x1="2" y1="14" x2="'+(W-2)+'" y2="14" stroke="#565F58" stroke-width="1"/>'+
+      '<line x1="2" y1="10" x2="2" y2="18" stroke="#565F58" stroke-width="1"/>'+
+      '<line x1="'+(W-2)+'" y1="10" x2="'+(W-2)+'" y2="18" stroke="#565F58" stroke-width="1"/>'+
+      '<text x="'+(W/2)+'" y="10" font-family="IBM Plex Mono" font-size="10" fill="#565F58" text-anchor="middle">'+stockLen+'mm STOCK</text>'+
+      parts + '</svg>';
+  }
+
+  function buildReport(partNumber, stockLen, kerf, bins){
+    const groups = groupLayouts(bins);
+    const colorMap = new Map();
+    const totalBars = bins.length;
+    const totalStock = totalBars * stockLen;
+    const totalUsed = bins.reduce((s,b)=> s + b.pieces.reduce((a,l)=>a+l,0) + kerf*Math.max(b.pieces.length-1,0), 0);
+    const totalWaste = totalStock - totalUsed;
+    const util = totalStock>0 ? (totalUsed/totalStock*100) : 0;
+
+    let html = '';
+    html += '<div class="report-actions no-print">'+
+      '<button id="downloadPdfBtn">Download PDF</button>'+
+      '<button class="secondary" id="printBtn">Print / Save as PDF</button>'+
+      '</div>';
+
+    html += '<div class="pull-list">'+
+      '<h2>Stock to pull</h2>'+
+      '<div class="line"><span>Profile</span><span class="v">'+ (partNumber||'—') +'</span></div>'+
+      '<div class="line"><span>Stock bars ('+stockLen+'mm)</span><span class="v">'+totalBars+'</span></div>'+
+      '<div class="line"><span>Saw kerf</span><span class="v">'+kerf+'mm</span></div>'+
+      '</div>';
+
+    html += '<div class="summary-grid">'+
+      '<div class="summary-cell"><div class="num">'+totalBars+'</div><div class="cap">Bars needed</div></div>'+
+      '<div class="summary-cell"><div class="num">'+(totalStock/1000).toFixed(1)+'m</div><div class="cap">Total stock</div></div>'+
+      '<div class="summary-cell"><div class="num">'+Math.round(totalWaste)+'mm</div><div class="cap">Total waste</div></div>'+
+      '<div class="summary-cell"><div class="num">'+util.toFixed(1)+'%</div><div class="cap">Utilization</div></div>'+
+      '</div>';
+
+    groups.forEach((g, gi)=>{
+      const label = String.fromCharCode(65+gi);
+      const used = g.pieces.reduce((a,l)=>a+l,0) + kerf*Math.max(g.pieces.length-1,0);
+      const waste = stockLen - used;
+      html += '<div class="layout-block">'+
+        '<div class="layout-head"><h3>Layout '+label+'</h3><span class="count">× '+g.count+' bar'+(g.count>1?'s':'')+'</span></div>'+
+        '<div class="layout-svg-wrap">'+renderDiagramSVG(g.pieces, stockLen, kerf, colorMap)+'</div>'+
+        '<table class="cutlist-table"><thead><tr><th>Pieces on this bar</th><th>Used</th><th>Waste</th></tr></thead>'+
+        '<tbody><tr><td>'+g.pieces.join(' + ')+' mm</td><td>'+Math.round(used)+'mm</td><td>'+Math.round(waste)+'mm</td></tr></tbody></table>'+
+        '</div>';
+    });
+
+    reportArea.innerHTML = html;
+    document.getElementById('downloadPdfBtn').addEventListener('click', (ev)=>{
+      const btn = ev.currentTarget;
+      const el = document.querySelector('.wrap');
+      const noPrintEls = el.querySelectorAll('.no-print');
+      const prevDisplay = [];
+      noPrintEls.forEach(e=>{ prevDisplay.push(e.style.display); e.style.display = 'none'; });
+
+      const safePart = (partNumber || 'cutlist').trim().replace(/[^a-z0-9\-_]+/gi, '_') || 'cutlist';
+      const opts = {
+        margin: 8,
+        filename: 'cutlist-' + safePart + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'] }
+      };
+
+      const restore = ()=> noPrintEls.forEach((e,i)=> e.style.display = prevDisplay[i]);
+
+      if (typeof html2pdf === 'undefined') {
+        restore();
+        alert('PDF library failed to load (needs an internet connection the first time). Use "Print / Save as PDF" instead.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+      html2pdf().set(opts).from(el).save().then(()=>{
+        restore();
+        btn.disabled = false;
+        btn.textContent = 'Download PDF';
+      }).catch(()=>{
+        restore();
+        btn.disabled = false;
+        btn.textContent = 'Download PDF';
+        alert('PDF generation failed. Use "Print / Save as PDF" instead.');
+      });
+    });
+    document.getElementById('printBtn').addEventListener('click', ()=>{
+      // window.print() can be blocked when this page is embedded in a sandboxed iframe
+      // (e.g. viewed inline in a chat client). Open a standalone window with the same
+      // markup/styles and print from there instead, which escapes that restriction.
+      try {
+        const w = window.open('', '_blank');
+        if(!w) throw new Error('popup blocked');
+        w.document.open();
+        w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8">'+
+          document.head.innerHTML +
+          '</head><body>' +
+          document.querySelector('.wrap').outerHTML +
+          '</body></html>');
+        w.document.close();
+        w.document.title = 'Cutlist Report';
+        // give the new window a moment to render/apply styles before printing
+        setTimeout(()=>{ w.focus(); w.print(); }, 400);
+      } catch(e) {
+        window.print(); // fall back to in-page print if popups are blocked too
+      }
+    });
+    reportArea.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  optimizeBtn.addEventListener('click', async ()=>{
+    optStatus.className = 'status';
+    optStatus.textContent = '';
+    const partNumber = partNumberEl.value.trim();
+    const stockLen = parseFloat(stockLengthEl.value);
+    const kerf = parseFloat(kerfEl.value) || 0;
+    const pieces = readVerifiedRows();
+
+    if(!stockLen || stockLen<=0){ optStatus.className='status error'; optStatus.textContent='Enter a stock length in mm first.'; return; }
+    if(pieces.length===0){ optStatus.className='status error'; optStatus.textContent='Add at least one valid length/quantity row.'; return; }
+
+    try{
+      const bins = optimizeCutting(pieces, stockLen, kerf);
+      buildReport(partNumber, stockLen, kerf, bins);
+      await rememberStockLength(partNumber, stockLen);
+      optStatus.className = 'status ok';
+      optStatus.textContent = 'Optimized ' + bins.length + ' bar(s). Report is below.';
+    }catch(e){
+      optStatus.className = 'status error';
+      optStatus.textContent = e.message;
+    }
+  });
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(()=>{ /* offline install still works without SW */ });
+    });
+  }
+</script>
+</body>
+</html>
